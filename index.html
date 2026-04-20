@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DCN Diving – QSHE Task Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f9;min-height:100vh}
+header{background:#0a1e3d;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.logo-wrap{display:flex;align-items:center;gap:12px}
+.brand{color:#f5c200;font-weight:900;font-size:17px;letter-spacing:1px}
+.sub{color:#aac4e8;font-size:11px;letter-spacing:2px;font-weight:600}
+.tab-btns{display:flex;gap:6px}
+.tab-btn{background:transparent;color:#aac4e8;border:1px solid #2a4a7f;border-radius:7px;padding:6px 16px;font-weight:700;cursor:pointer;font-size:13px}
+.tab-btn.active{background:#f5c200;color:#0a1e3d;border:none}
+.statsbar{background:#122952;padding:8px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{border-radius:5px;padding:2px 10px;font-size:12px;font-weight:700;border:1px solid}
+.team-info{margin-left:auto;color:#7a9cc8;font-size:11px}
+main{padding:16px}
+.filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.filters select{border-radius:6px;border:1px solid #bcd;padding:5px 10px;font-size:13px;color:#0a1e3d}
+.btn-add{margin-left:auto;background:#f5c200;color:#0a1e3d;border:none;border-radius:7px;padding:7px 18px;font-weight:800;cursor:pointer;font-size:13px}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.col{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.06);overflow:hidden}
+.col-head{padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.col-title{color:#fff;font-weight:800;font-size:13px}
+.col-count{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;border:1px solid}
+.col-body{padding:10px;min-height:80px}
+.empty{color:#bbb;font-size:12px;text-align:center;margin-top:20px}
+.card{background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.1);border-left:4px solid #ccc;transition:box-shadow .15s}
+.card:hover{box-shadow:0 3px 12px rgba(0,0,0,.15)}
+.card-title{font-weight:700;color:#0a1e3d;font-size:13px;margin-bottom:4px}
+.badges{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px}
+.badge{border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid}
+.card-meta{font-size:11px;color:#555;margin-top:2px}
+.agenda-list{display:flex;flex-direction:column;gap:10px}
+.ag-item{background:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 1px 5px rgba(0,0,0,.07);cursor:pointer;display:flex;gap:16px;align-items:flex-start;border-left:4px solid #ccc;transition:box-shadow .15s}
+.ag-item:hover{box-shadow:0 3px 12px rgba(0,0,0,.15)}
+.ag-date{min-width:70px;text-align:center}
+.date-pill{background:#0a1e3d;color:#f5c200;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:800}
+.time-lbl{color:#0a1e3d;font-weight:700;font-size:14px;margin-top:3px}
+.ag-title{font-weight:700;color:#0a1e3d;font-size:14px}
+.ag-meta{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;align-items:center;font-size:11px;color:#666}
+.ag-notes{font-size:12px;color:#777;margin-top:5px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:12px;padding:24px;width:420px;max-width:95vw;box-shadow:0 8px 40px rgba(0,0,0,.3);max-height:90vh;overflow-y:auto}
+.modal-title{font-weight:800;font-size:16px;color:#0a1e3d;margin-bottom:14px;border-bottom:2px solid #f5c200;padding-bottom:8px}
+.field{margin-bottom:10px}
+.field label{font-size:11px;font-weight:700;color:#555;display:block;margin-bottom:3px}
+.field input,.field textarea,.field select{width:100%;border-radius:6px;border:1px solid #ccc;padding:6px 8px;font-size:13px;font-family:inherit}
+.field textarea{resize:vertical;min-height:60px}
+.modal-btns{display:flex;gap:8px;margin-top:16px}
+.btn-save{flex:1;background:#0a1e3d;color:#fff;border:none;border-radius:7px;padding:9px 0;font-weight:700;cursor:pointer;font-size:14px}
+.btn-del{background:#e53935;color:#fff;border:none;border-radius:7px;padding:9px 14px;font-weight:700;cursor:pointer}
+.btn-cancel{background:#eee;color:#333;border:none;border-radius:7px;padding:9px 14px;font-weight:700;cursor:pointer}
+.hidden{display:none!important}
+@media(max-width:600px){.kanban{grid-template-columns:1fr}.team-info{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <svg width="44" height="44" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="48" height="48" rx="8" fill="#f5c200"/>
+      <text x="24" y="22" text-anchor="middle" font-family="Arial Black,sans-serif" font-weight="900" font-size="13" fill="#0a1e3d">DCN</text>
+      <path d="M8 28 Q24 38 40 28" stroke="#0a1e3d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M8 33 Q24 43 40 33" stroke="#0a1e3d" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <div class="brand">DCN DIVING</div>
+      <div class="sub">QSHE TASK MANAGER</div>
+    </div>
+  </div>
+  <div class="tab-btns">
+    <button class="tab-btn active" id="btn-tasks" onclick="switchTab('tasks')">📋 Tasks</button>
+    <button class="tab-btn" id="btn-agenda" onclick="switchTab('agenda')">📅 Agenda</button>
+  </div>
+</header>
+
+<div class="statsbar">
+  <span class="pill" id="s-total" style="background:rgba(170,196,232,.13);color:#aac4e8;border-color:rgba(170,196,232,.27)">Total: 0</span>
+  <span class="pill" id="s-todo"  style="background:rgba(144,164,174,.13);color:#90a4ae;border-color:rgba(144,164,174,.27)">To Do: 0</span>
+  <span class="pill" id="s-inp"   style="background:rgba(245,194,0,.13);color:#f5c200;border-color:rgba(245,194,0,.27)">In Progress: 0</span>
+  <span class="pill" id="s-done"  style="background:rgba(76,175,80,.13);color:#4caf50;border-color:rgba(76,175,80,.27)">Done: 0</span>
+  <span class="team-info">👷 Koen van Stel · QSHE Manager &nbsp;|&nbsp; Sander van Os · QSHE Coordinator</span>
+</div>
+
+<main>
+  <div id="view-tasks">
+    <div class="filters">
+      <select id="f-ass" onchange="render()">
+        <option value="">Alle medewerkers</option>
+        <option>Koen van Stel</option>
+        <option>Sander van Os</option>
+      </select>
+      <select id="f-cat" onchange="render()">
+        <option value="">Alle categorieën</option>
+        <option>Safety</option><option>Quality</option><option>Health</option><option>Environment</option><option>General</option>
+      </select>
+      <button class="btn-add" onclick="openTask(null)">＋ Nieuwe Taak</button>
+    </div>
+    <div class="kanban">
+      <div class="col">
+        <div class="col-head" style="background:#0a1e3d">
+          <span class="col-title">To Do</span>
+          <span class="col-count" id="c-todo" style="background:rgba(144,164,174,.2);color:#90a4ae;border-color:rgba(144,164,174,.4)">0</span>
+        </div>
+        <div class="col-body" id="k-todo"></div>
+      </div>
+      <div class="col">
+        <div class="col-head" style="background:#122952">
+          <span class="col-title" style="color:#f5c200">In Progress</span>
+          <span class="col-count" id="c-inp" style="background:rgba(245,194,0,.2);color:#f5c200;border-color:rgba(245,194,0,.4)">0</span>
+        </div>
+        <div class="col-body" id="k-inp"></div>
+      </div>
+      <div class="col">
+        <div class="col-head" style="background:#1b5e20">
+          <span class="col-title">Done</span>
+          <span class="col-count" id="c-done" style="background:rgba(76,175,80,.2);color:#4caf50;border-color:rgba(76,175,80,.4)">0</span>
+        </div>
+        <div class="col-body" id="k-done"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-agenda" class="hidden">
+    <div class="filters">
+      <button class="btn-add" onclick="openAgenda(null)">＋ Nieuw Agenda Item</button>
+    </div>
+    <div class="agenda-list" id="ag-list"></div>
+  </div>
+</main>
+
+<!-- TAAK MODAL -->
+<div class="overlay hidden" id="m-task" onclick="closeTask()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="mt-title">Taak</div>
+    <div class="field"><label>Titel</label><input id="mt-name" type="text"/></div>
+    <div class="field"><label>Omschrijving</label><textarea id="mt-desc"></textarea></div>
+    <div class="field"><label>Deadline</label><input id="mt-due" type="date"/></div>
+    <div class="field"><label>Medewerker</label>
+      <select id="mt-ass"><option>Koen van Stel</option><option>Sander van Os</option></select></div>
+    <div class="field"><label>Categorie</label>
+      <select id="mt-cat"><option>Safety</option><option>Quality</option><option>Health</option><option>Environment</option><option>General</option></select></div>
+    <div class="field"><label>Prioriteit</label>
+      <select id="mt-prio"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+    <div class="field"><label>Status</label>
+      <select id="mt-stat"><option>To Do</option><option>In Progress</option><option>Done</option></select></div>
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveTask()">💾 Opslaan</button>
+      <button class="btn-del hidden" id="mt-del" onclick="delTask()">🗑</button>
+      <button class="btn-cancel" onclick="closeTask()">Annuleren</button>
+    </div>
+  </div>
+</div>
+
+<!-- AGENDA MODAL -->
+<div class="overlay hidden" id="m-ag" onclick="closeAgenda()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="ma-title">Agenda Item</div>
+    <div class="field"><label>Titel</label><input id="ma-name" type="text"/></div>
+    <div class="field"><label>Datum</label><input id="ma-date" type="date"/></div>
+    <div class="field"><label>Tijd</label><input id="ma-time" type="time"/></div>
+    <div class="field"><label>Medewerker</label>
+      <select id="ma-ass"><option>Koen van Stel</option><option>Sander van Os</option></select></div>
+    <div class="field"><label>Categorie</label>
+      <select id="ma-cat"><option>Safety</option><option>Quality</option><option>Health</option><option>Environment</option><option>General</option></select></div>
+    <div class="field"><label>Notities</label><textarea id="ma-notes"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveAgenda()">💾 Opslaan</button>
+      <button class="btn-del hidden" id="ma-del" onclick="delAgenda()">🗑</button>
+      <button class="btn-cancel" onclick="closeAgenda()">Annuleren</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var PRIO = {Low:"#4caf50",Medium:"#ff9800",High:"#f44336",Critical:"#9c27b0"};
+var CAT  = {Safety:"#e53935",Quality:"#1e88e5",Health:"#43a047",Environment:"#00897b",General:"#757575"};
+var today = new Date().toISOString().slice(0,10);
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+var tasks = [
+  {id:uid(),name:"Monthly Safety Toolbox Meeting",desc:"Agenda voorbereiden en maandelijkse veiligheidsbijeenkomst houden voor alle duikteams.",ass:"Koen van Stel",cat:"Safety",prio:"High",stat:"To Do",due:today},
+  {id:uid(),name:"ISO 45001 Interne Audit",desc:"Interne audit uitvoeren conform ISO 45001 checklist.",ass:"Sander van Os",cat:"Quality",prio:"Critical",stat:"In Progress",due:today},
+  {id:uid(),name:"Milieu Impact Rapport Q2",desc:"Kwartaalrapportage milieu opstellen en indienen bij management.",ass:"Koen van Stel",cat:"Environment",prio:"Medium",stat:"To Do",due:today}
+];
+var agendas = [
+  {id:uid(),name:"QSHE Team Stand-up",date:today,time:"09:00",ass:"Koen van Stel",cat:"General",notes:"Wekelijkse maandagochtend stand-up."},
+  {id:uid(),name:"Duik Veiligheidsbriefing",date:today,time:"13:30",ass:"Sander van Os",cat:"Safety",notes:"Pre-duik veiligheidsbriefing voor offshore campagne."}
+];
+
+// Persist via localStorage (werkt lokaal; voor SharePoint zie opmerking)
+function save(){
+  try{ localStorage.setItem("dcn_tasks", JSON.stringify(tasks)); localStorage.setItem("dcn_ag", JSON.stringify(agendas)); }catch(e){}
+}
+function load(){
+  try{
+    var t = localStorage.getItem("dcn_tasks"); if(t) tasks = JSON.parse(t);
+    var a = localStorage.getItem("dcn_ag");    if(a) agendas = JSON.parse(a);
+  }catch(e){}
+}
+
+function badge(label, color){
+  return '<span class="badge" style="background:'+color+'22;color:'+color+';border-color:'+color+'55">'+label+'</span>';
+}
+
+function render(){
+  var fa = document.getElementById("f-ass").value;
+  var fc = document.getElementById("f-cat").value;
+  var ft = tasks.filter(function(t){ return (!fa||t.ass===fa) && (!fc||t.cat===fc); });
+
+  document.getElementById("s-total").textContent = "Total: " + ft.length;
+  document.getElementById("s-todo").textContent  = "To Do: " + ft.filter(function(t){return t.stat==="To Do";}).length;
+  document.getElementById("s-inp").textContent   = "In Progress: " + ft.filter(function(t){return t.stat==="In Progress";}).length;
+  document.getElementById("s-done").textContent  = "Done: " + ft.filter(function(t){return t.stat==="Done";}).length;
+
+  ["To Do","In Progress","Done"].forEach(function(s){
+    var key = s==="To Do"?"todo":s==="In Progress"?"inp":"done";
+    var col = ft.filter(function(t){return t.stat===s;});
+    document.getElementById("c-"+key).textContent = col.length;
+    document.getElementById("k-"+key).innerHTML = col.length === 0
+      ? '<div class="empty">Geen taken</div>'
+      : col.map(function(t){
+          return '<div class="card" style="border-left-color:'+PRIO[t.prio]+'" onclick="openTask(\''+t.id+'\')">'
+            +'<div class="card-title">'+t.name+'</div>'
+            +'<div class="badges">'+badge(t.cat,CAT[t.cat])+badge(t.prio,PRIO[t.prio])+'</div>'
+            +'<div class="card-meta">👤 '+t.ass+'</div>'
+            +'<div class="card-meta">📅 '+t.due+'</div>'
+            +'</div>';
+        }).join("");
+  });
+
+  var sorted = agendas.slice().sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+  document.getElementById("ag-list").innerHTML = sorted.length === 0
+    ? '<div style="color:#999;text-align:center;margin-top:40px">Geen agenda-items.</div>'
+    : sorted.map(function(a){
+        return '<div class="ag-item" style="border-left-color:'+CAT[a.cat]+'" onclick="openAgenda(\''+a.id+'\')">'
+          +'<div class="ag-date"><div class="date-pill">'+a.date+'</div><div class="time-lbl">'+a.time+'</div></div>'
+          +'<div style="flex:1">'
+          +'<div class="ag-title">'+a.name+'</div>'
+          +'<div class="ag-meta">'+badge(a.cat,CAT[a.cat])+'<span>👤 '+a.ass+'</span></div>'
+          +(a.notes?'<div class="ag-notes">'+a.notes+'</div>':'')
+          +'</div></div>';
+      }).join("");
+}
+
+function switchTab(tab){
+  document.getElementById("view-tasks").classList.toggle("hidden", tab!=="tasks");
+  document.getElementById("view-agenda").classList.toggle("hidden", tab!=="agenda");
+  document.getElementById("btn-tasks").classList.toggle("active", tab==="tasks");
+  document.getElementById("btn-agenda").classList.toggle("active", tab==="agenda");
+}
+
+// --- TASK MODAL ---
+var editTaskId = null;
+function openTask(id){
+  editTaskId = id;
+  var t = id ? tasks.filter(function(x){return x.id===id;})[0]
+             : {id:uid(),name:"",desc:"",ass:"Koen van Stel",cat:"Safety",prio:"Medium",stat:"To Do",due:today};
+  document.getElementById("mt-title").textContent = id ? "✏️ Taak bewerken" : "➕ Nieuwe Taak";
+  document.getElementById("mt-name").value = t.name;
+  document.getElementById("mt-desc").value = t.desc;
+  document.getElementById("mt-due").value  = t.due;
+  document.getElementById("mt-ass").value  = t.ass;
+  document.getElementById("mt-cat").value  = t.cat;
+  document.getElementById("mt-prio").value = t.prio;
+  document.getElementById("mt-stat").value = t.stat;
+  document.getElementById("mt-del").classList.toggle("hidden", !id);
+  document.getElementById("m-task").classList.remove("hidden");
+}
+function closeTask(){ document.getElementById("m-task").classList.add("hidden"); }
+function saveTask(){
+  var t = {
+    id: editTaskId || uid(),
+    name: document.getElementById("mt-name").value || "Geen titel",
+    desc: document.getElementById("mt-desc").value,
+    ass:  document.getElementById("mt-ass").value,
+    cat:  document.getElementById("mt-cat").value,
+    prio: document.getElementById("mt-prio").value,
+    stat: document.getElementById("mt-stat").value,
+    due:  document.getElementById("mt-due").value
+  };
+  if(editTaskId) tasks = tasks.map(function(x){return x.id===editTaskId?t:x;});
+  else tasks.push(t);
+  save(); render(); closeTask();
+}
+function delTask(){
+  tasks = tasks.filter(function(x){return x.id!==editTaskId;});
+  save(); render(); closeTask();
+}
+
+// --- AGENDA MODAL ---
+var editAgId = null;
+function openAgenda(id){
+  editAgId = id;
+  var a = id ? agendas.filter(function(x){return x.id===id;})[0]
+             : {id:uid(),name:"",date:today,time:"09:00",ass:"Koen van Stel",cat:"General",notes:""};
+  document.getElementById("ma-title").textContent = id ? "✏️ Agenda bewerken" : "➕ Nieuw Agenda Item";
+  document.getElementById("ma-name").value  = a.name;
+  document.getElementById("ma-date").value  = a.date;
+  document.getElementById("ma-time").value  = a.time;
+  document.getElementById("ma-ass").value   = a.ass;
+  document.getElementById("ma-cat").value   = a.cat;
+  document.getElementById("ma-notes").value = a.notes;
+  document.getElementById("ma-del").classList.toggle("hidden", !id);
+  document.getElementById("m-ag").classList.remove("hidden");
+}
+function closeAgenda(){ document.getElementById("m-ag").classList.add("hidden"); }
+function saveAgenda(){
+  var a = {
+    id:    editAgId || uid(),
+    name:  document.getElementById("ma-name").value || "Geen titel",
+    date:  document.getElementById("ma-date").value,
+    time:  document.getElementById("ma-time").value,
+    ass:   document.getElementById("ma-ass").value,
+    cat:   document.getElementById("ma-cat").value,
+    notes: document.getElementById("ma-notes").value
+  };
+  if(editAgId) agendas = agendas.map(function(x){return x.id===editAgId?a:x;});
+  else agendas.push(a);
+  save(); render(); closeAgenda();
+}
+function delAgenda(){
+  agendas = agendas.filter(function(x){return x.id!==editAgId;});
+  save(); render(); closeAgenda();
+}
+
+load();
+render();
+</script>
+</body>
+</html>
